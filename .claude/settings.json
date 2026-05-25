@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx openspec *)",
+      "Bash(openspec new *)",
+      "Bash(openspec --version)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec --version)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec new change \"position-kanban-view\")",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec status --change \"position-kanban-view\" --json)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec instructions proposal --change \"position-kanban-view\" --json)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec instructions design --change \"position-kanban-view\" --json)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec instructions specs --change \"position-kanban-view\" --json)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec instructions tasks --change \"position-kanban-view\" --json)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec status --change \"position-kanban-view\")",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/node ~/.nvm/versions/node/v24.11.0/bin/openspec instructions apply --change \"position-kanban-view\" --json)",
+      "Bash(npm test *)",
+      "Bash(~/.nvm/versions/node/v24.11.0/bin/npm test *)",
+      "Bash(curl -s http://localhost:3000)",
+      "Bash(npx playwright *)",
+      "Bash(python3 -c \"import playwright\")",
+      "Bash(node -e \"require\\('@playwright/test'\\)\")",
+      "Read(//tmp/**)",
+      "Bash(which chromium-browser *)",
+      "Read(//usr/bin/**)",
+      "Bash(pip3 show *)",
+      "Bash(python3 -m playwright --version)",
+      "Bash(curl -s http://localhost:3000/static/js/bundle.js)",
+      "Bash(curl -s \"http://localhost:3000/static/js/bundle.js\")",
+      "Bash(docker-compose up *)",
+      "Bash(curl -s http://localhost:3010/)",
+      "Bash(curl -s http://localhost:3010/position/1/interviewflow)",
+      "Bash(curl -s http://localhost:3010/position/1/candidates)",
+      "Bash(git add *)"
+    ],
+    "additionalDirectories": [
+      "/tmp"
+    ]
+  }
+}
