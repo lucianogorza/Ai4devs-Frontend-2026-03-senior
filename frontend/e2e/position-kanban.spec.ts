@@ -99,6 +99,93 @@ test.describe('Estado de error — /positions/:id inexistente', () => {
   });
 });
 
+test.describe('Drag & Drop — cambio de fase', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/positions/1');
+    await expect(page.locator('h2')).not.toBeEmpty({ timeout: 10000 });
+  });
+
+  test('arrastrar candidato a otra columna lo mueve visualmente', async ({ page }) => {
+    // Mock PUT para evitar modificar la BD real entre tests
+    await page.route('**/candidates/**', (route) => {
+      if (route.request().method() === 'PUT') {
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            message: 'Candidate stage updated successfully',
+            data: { id: 2, positionId: 1, candidateId: 3, applicationDate: '2024-01-01T00:00:00.000Z', currentInterviewStep: 2, notes: null, interviews: [] },
+          }),
+        });
+      } else {
+        route.continue();
+      }
+    });
+
+    // Carlos García está en "Initial Screening" (columna 0, step.id=1)
+    const sourceCard = page.locator('.bg-light.rounded').nth(0).locator('.card').filter({ hasText: 'Carlos García' });
+    const targetColumn = page.locator('[data-testid="column-2"]'); // Technical Interview
+
+    await sourceCard.dragTo(targetColumn);
+
+    // La tarjeta ya no está en la columna origen (columna puede tener 0 cards)
+    const initialCol = page.locator('.bg-light.rounded').nth(0);
+    await expect(initialCol.locator('.card').filter({ hasText: 'Carlos García' })).toHaveCount(0);
+
+    // La tarjeta aparece en la columna destino
+    const techCol = page.locator('.bg-light.rounded').nth(1);
+    await expect(techCol.locator('.card').filter({ hasText: 'Carlos García' })).toBeVisible();
+  });
+
+  test('arrastrar a la misma columna no llama al API', async ({ page }) => {
+    // Jane Smith está en Technical Interview (columna 1)
+    const sourceCard = page.locator('.bg-light.rounded').nth(1).locator('.card').filter({ hasText: 'Jane Smith' });
+    const sameColumn = page.locator('.bg-light.rounded').nth(1);
+
+    let apiCallMade = false;
+    await page.route('**/candidates/**', (route) => {
+      if (route.request().method() === 'PUT') {
+        apiCallMade = true;
+      }
+      route.continue();
+    });
+
+    await sourceCard.dragTo(sameColumn);
+
+    expect(apiCallMade).toBe(false);
+
+    // La tarjeta sigue en la misma columna
+    await expect(sameColumn.locator('.card').filter({ hasText: 'Jane Smith' })).toBeVisible();
+  });
+
+  test('en error de API la tarjeta vuelve a la columna original', async ({ page }) => {
+    // Mockear el PUT para que falle con 404
+    await page.route('**/candidates/**', (route) => {
+      if (route.request().method() === 'PUT') {
+        route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Application not found' }),
+        });
+      } else {
+        route.continue();
+      }
+    });
+
+    const sourceCard = page.locator('.bg-light.rounded').nth(0).locator('.card').filter({ hasText: 'Carlos García' });
+    const targetColumn = page.locator('[data-testid="column-2"]');
+
+    await sourceCard.dragTo(targetColumn);
+
+    // Rollback: la tarjeta vuelve a Initial Screening
+    const initialCol = page.locator('.bg-light.rounded').nth(0);
+    await expect(initialCol.locator('.card').filter({ hasText: 'Carlos García' })).toBeVisible({ timeout: 5000 });
+
+    // Se muestra un mensaje de error
+    await expect(page.locator('.alert-danger')).toBeVisible();
+  });
+});
+
 test.describe('Responsive — vista móvil', () => {
   test('las columnas se apilan verticalmente en viewport <768px', async ({ page }) => {
     // Forzar viewport móvil independientemente del proyecto Playwright

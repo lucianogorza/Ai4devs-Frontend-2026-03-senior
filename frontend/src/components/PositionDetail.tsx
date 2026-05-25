@@ -4,6 +4,7 @@ import { Container, Row, Col, Card, Spinner } from 'react-bootstrap';
 import {
     getInterviewFlow,
     getCandidatesByPosition,
+    updateCandidateStage,
     InterviewStep,
     Candidate,
 } from '../services/positionService';
@@ -29,6 +30,8 @@ const PositionDetail: React.FC = () => {
     const [candidates, setCandidates] = useState<Candidate[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [draggedCandidate, setDraggedCandidate] = useState<Candidate | null>(null);
+    const [dragError, setDragError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!id) return;
@@ -49,6 +52,50 @@ const PositionDetail: React.FC = () => {
             })
             .finally(() => setLoading(false));
     }, [id]);
+
+    const handleDragStart = (candidate: Candidate) => {
+        setDraggedCandidate(candidate);
+        setDragError(null);
+    };
+
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+    };
+
+    const handleDragEnd = () => {
+        setDraggedCandidate(null);
+    };
+
+    const handleDrop = async (e: React.DragEvent<HTMLDivElement>, targetStep: InterviewStep) => {
+        e.preventDefault();
+        if (!draggedCandidate) return;
+        if (draggedCandidate.currentInterviewStep === targetStep.name) {
+            setDraggedCandidate(null);
+            return;
+        }
+
+        const previousCandidates = [...candidates];
+
+        setCandidates(prev =>
+            prev.map(c =>
+                c.applicationId === draggedCandidate.applicationId
+                    ? { ...c, currentInterviewStep: targetStep.name }
+                    : c
+            )
+        );
+        setDraggedCandidate(null);
+
+        try {
+            await updateCandidateStage(
+                draggedCandidate.id,
+                draggedCandidate.applicationId,
+                targetStep.id
+            );
+        } catch (err) {
+            setCandidates(previousCandidates);
+            setDragError(err instanceof Error ? err.message : 'Error al mover el candidato');
+        }
+    };
 
     if (loading) {
         return (
@@ -87,6 +134,18 @@ const PositionDetail: React.FC = () => {
                 <h2 className="mb-0">{positionName}</h2>
             </div>
 
+            {dragError && (
+                <div className="alert alert-danger alert-dismissible mb-3" role="alert">
+                    {dragError}
+                    <button
+                        type="button"
+                        className="btn-close"
+                        onClick={() => setDragError(null)}
+                        aria-label="Cerrar"
+                    />
+                </div>
+            )}
+
             {steps.length === 0 ? (
                 <p className="text-muted">Este proceso no tiene fases configuradas</p>
             ) : (
@@ -105,6 +164,10 @@ const PositionDetail: React.FC = () => {
                                     <div
                                         className="bg-light rounded p-3 h-100"
                                         style={{ minHeight: 200 }}
+                                        data-testid={`column-${step.id}`}
+                                        onDragOver={handleDragOver}
+                                        onDrop={(e) => handleDrop(e, step)}
+                                        aria-dropeffect="move"
                                     >
                                         <h6 className="fw-semibold mb-3">{step.name}</h6>
                                         {stepCandidates.map((candidate) => (
@@ -113,6 +176,14 @@ const PositionDetail: React.FC = () => {
                                                 className="mb-2 shadow-sm"
                                                 role="article"
                                                 aria-label={`Candidato: ${candidate.fullName}`}
+                                                draggable
+                                                onDragStart={() => handleDragStart(candidate)}
+                                                onDragEnd={handleDragEnd}
+                                                aria-grabbed={draggedCandidate?.applicationId === candidate.applicationId}
+                                                style={{
+                                                    opacity: draggedCandidate?.applicationId === candidate.applicationId ? 0.5 : 1,
+                                                    cursor: 'grab',
+                                                }}
                                             >
                                                 <Card.Body className="py-2 px-3">
                                                     <div className="fw-medium">{candidate.fullName}</div>

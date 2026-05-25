@@ -39,3 +39,36 @@ export const getCandidatesByPosition = async (positionId: string): Promise<Candi
   if (!res.ok) throw new Error('Error al obtener los candidatos');
   return res.json() as Promise<Candidate[]>;
 };
+
+export interface UpdateStageResponse {
+  message: string;
+  data: {
+    id: number;
+    positionId: number;
+    candidateId: number;
+    applicationDate: string;
+    currentInterviewStep: number;
+    notes: string | null;
+    interviews: unknown[];
+  };
+}
+
+export const updateCandidateStage = async (
+  candidateId: number,
+  applicationId: number,
+  newInterviewStepId: number
+): Promise<UpdateStageResponse> => {
+  const res = await fetch(`${BASE_URL}/candidates/${candidateId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      applicationId: String(applicationId),
+      currentInterviewStep: String(newInterviewStepId),
+    }),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error((errorData as { message?: string }).message || 'Error al actualizar la fase del candidato');
+  }
+  return res.json();
+};
